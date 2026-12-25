@@ -1,0 +1,44 @@
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+
+# Environment & model weight artifacts
+.env
+.env.*
+*.log
+*.pt
+*.onnx
+
+# ROS 2 / colcon build artifacts
+build/
+install/
+log/
+
+# Auto-generated heavy COLLADA actor meshes (recreated by `make worlds`)
+src/forest_sim_bringup/models/walking_hiker/*.dae
+
+# Heavy raw media, offline evaluation, private notes & local-only testing/video scripts
+.github/
+tests/
+docs/
+results/
+videos/
+scripts/record_demo_video.py
+scripts/build_submission_reel.py
+scripts/record_all_and_build_reel.sh
+scripts/build_and_test.sh
+scripts/verify_live_sim.sh
+scripts/run_evaluation_suite.py
+
+# Editor / OS junk
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo

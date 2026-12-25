@@ -1,0 +1,110 @@
+# Central configuration for the GPS-Denied Forest Person-Tracking Drone Simulation.
+# All ROS 2 nodes operate in REP-103 ENU (odom) / FLU (base_link) frames.
+# Only px4_interface_node converts ENU/FLU <-> NED/FRD at the PX4 uORB boundary.
+
+simulation:
+  use_sim_time: true
+  default_scenario: test_environment
+  world_size_m: 120.0
+  flight_altitude_agl_m: 1.85
+  min_altitude_agl_m: 1.30
+  max_altitude_agl_m: 2.60
+
+camera:
+  width: 640
+  height: 480
+  hfov_rad: 1.309 # ~75 deg
+  fps: 30
+  min_depth_m: 0.35
+  max_depth_m: 16.0
+
+gimbal:
+  control_rate_hz: 50.0
+  roll_min_rad: -0.55
+  roll_max_rad: 0.55
+  pitch_min_rad: -1.18 # -67.6 deg (down)
+  pitch_max_rad: 0.38  # +21.8 deg (up)
+  default_pitch_rad: -0.18
+  kp_pitch_visual: 0.85
+  ki_pitch_visual: 0.12
+  max_pitch_rate_rad_s: 2.5
+
+perception:
+  model_meta_path: "" # empty = $FOREST_RUNTIME_DIR/models/active_model.json
+  allow_cpu_fallback: false
+  conf_threshold: 0.34
+  nms_iou_threshold: 0.45
+  person_class_id: 0
+  sync_slop_sec: 0.03
+  torso_width_frac: 0.32
+  torso_height_frac: 0.40
+  torso_center_y_frac: 0.38
+  depth_percentile: 30.0
+  min_valid_depth_pixels: 20
+  nominal_person_height_m: 1.72
+  lidar_fallback_enabled: true
+  pinhole_fallback_enabled: true
+
+bytetrack:
+  track_high_thresh: 0.45
+  track_low_thresh: 0.15
+  new_track_thresh: 0.50
+  track_buffer_frames: 45
+  match_thresh: 0.80
+
+reid:
+  hue_bins: 12
+  sat_bins: 6
+  ema_alpha: 0.06
+  ema_min_conf: 0.60
+  match_weight_appearance: 0.65
+  match_weight_kinematic: 0.35
+  max_mahalanobis_sq_locked: 12.0
+  max_mahalanobis_sq_reacq: 25.0
+  min_appearance_sim_locked: 0.45
+  min_appearance_sim_reacq: 0.62
+  max_walking_speed_m_s: 3.2
+
+target_tracker:
+  rate_hz: 50.0
+  process_noise_pos: 0.08
+  process_noise_vel: 0.85
+  meas_noise_rgbd_m: 0.18
+  meas_noise_lidar_m: 0.25
+  meas_noise_pinhole_m: 1.15
+  vz_damping_coasting: 0.85
+  coasting_enter_sec: 0.25
+  searching_enter_sec: 6.0
+  failsafe_enter_sec: 14.0
+  breadcrumb_spacing_m: 0.50
+  breadcrumb_max_len: 100
+  search_yaw_sweep_rad: 1.92 # +-110 deg
+  search_yaw_rate_rad_s: 0.55
+  kp_yaw_visual: 1.75
+  max_yaw_rate_rad_s: 1.75
+  startup_lock_max_range_m: 12.0
+
+planner:
+  rate_hz: 20.0
+  grid_update_rate_hz: 15.0
+  grid_size_x_m: 16.0
+  grid_size_y_m: 16.0
+  grid_size_z_m: 4.0
+  voxel_size_m: 0.20
+  obstacle_decay_sec: 1.8
+  robot_radius_m: 0.52
+  hard_clearance_m: 0.62
+  preferred_clearance_m: 1.20
+  human_keepout_radius_m: 2.0
+  standoff_distance_m: 3.6
+  standoff_tolerance_m: 0.6
+  horizon_sec: 1.8
+  max_speed_m_s: 2.45
+  max_accel_m_s2: 2.1
+  w_goal: 2.6
+  w_clearance: 1.8
+  w_los_occluded: 1.6
+  w_smoothness: 0.35
+  w_hysteresis: 0.40
+  w_altitude: 0.80
+  ground_filter_height_m: 0.35

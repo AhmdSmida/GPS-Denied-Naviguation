@@ -1,0 +1,46 @@
+# 3D LiDAR-Inertial ICP Odometry config for rtabmap_odom/icp_odometry (ROS 2 Jazzy)
+# Feeds /icp_odom -> px4_interface_node -> PX4 /fmu/in/vehicle_visual_odometry (NED)
+
+icp_odometry:
+  ros__parameters:
+    use_sim_time: true
+    frame_id: base_link
+    odom_frame_id: odom
+    publish_tf: false
+    publish_null_when_lost: false
+    guess_frame_id: ""
+    wait_imu_to_init: false
+    approx_sync: true
+    queue_size: 20
+    expected_update_rate: 0.0
+
+    # Fast PCL ICP optimized for 4-core WSL2 CPU + sparse 16-beam LiDAR at high speed.
+    # Keeping VoxelSize=0.35, ScanMaxSize=2000, PointToPlaneK=0 prevents 1 Hz ICP backlog
+    # so per-scan displacement stays <0.25 m instead of >1.0 m.
+    # (Z, roll, and pitch are anchored by downward ToF + IMU in px4_interface_node.)
+    Icp/Strategy: "0"               # 0=PCL ICP (no libpointmatcher quantile crashes)
+    Icp/VoxelSize: "0.35"
+    Icp/PointToPlane: "false"
+    Icp/PointToPlaneK: "0"
+    Icp/MaxCorrespondenceDistance: "1.8"
+    Icp/CorrespondenceRatio: "0.1"
+    Icp/Iterations: "15"
+    Icp/Epsilon: "0.005"
+    Icp/OutlierRatio: "0.85"
+    Icp/MaxTranslation: "2.0"
+    Icp/MaxRotation: "0.60"
+    Icp/RangeMin: "0.50"
+    Icp/RangeMax: "22.0"
+
+    # Frame-to-Map local submap registration bounds drift across forest loops
+    Odom/Strategy: "0"              # 0=Frame-to-Map (local sliding map)
+    Odom/ResetCountdown: "0"
+    Odom/Holonomic: "true"
+    Odom/FilteringStrategy: "0"     # Use smoothed guess instead of raw last delta
+    Odom/GuessMotion: "true"
+    Odom/GuessSmoothingDelay: "0.25"
+    OdomF2M/ScanSubtractRadius: "0.35"
+    OdomF2M/ScanMaxSize: "2000"
+    OdomF2M/ScanSubtractAngle: "0.1"
+    Odom/ScanKeyFrameThr: "0.60"
+    Odom/Deskewing: "false"

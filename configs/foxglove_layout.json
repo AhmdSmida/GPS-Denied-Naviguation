@@ -1,0 +1,81 @@
+{
+  "configById": {
+    "3D!forest_view": {
+      "cameraState": {
+        "distance": 18,
+        "perspective": true,
+        "phi": 55,
+        "target": [6, 0, 1.5],
+        "thetaOffset": -90
+      },
+      "fixedFrame": "odom",
+      "topics": {
+        "/lidar/points": { "visible": true, "pointSize": 2, "colorMode": "colormap", "colorMap": "turbo" },
+        "/planner/voxel_cloud": { "visible": true, "pointSize": 4 },
+        "/planner/primitives": { "visible": true },
+        "/planner/selected_path": { "visible": true },
+        "/target/ekf_pose": { "visible": true },
+        "/target/breadcrumbs": { "visible": true },
+        "/gt/target_pose": { "visible": true },
+        "/odom/fused": { "visible": true },
+        "/icp_odom": { "visible": true }
+      }
+    },
+    "Image!hud": {
+      "cameraState": { "distance": 20, "perspective": true },
+      "imageMode": { "imageTopic": "/hud/image_raw" }
+    },
+    "Image!cinema": {
+      "imageMode": { "imageTopic": "/cinema/image_raw" }
+    },
+    "Plot!latency_fps": {
+      "paths": [
+        { "value": "/diagnostics/latency_ms.data", "enabled": true, "timestampMethod": "receiveTime" },
+        { "value": "/diagnostics/fps.data", "enabled": true, "timestampMethod": "receiveTime" }
+      ],
+      "title": "Perception Latency (ms) & FPS"
+    },
+    "Plot!range_clearance": {
+      "paths": [
+        { "value": "/diagnostics/standoff_m.data", "enabled": true, "timestampMethod": "receiveTime" },
+        { "value": "/diagnostics/min_tree_clearance_m.data", "enabled": true, "timestampMethod": "receiveTime" }
+      ],
+      "title": "Target Standoff & Tree Clearance (m)"
+    },
+    "Plot!tracking_agl": {
+      "paths": [
+        { "value": "/odom/fused.pose.pose.position.x", "enabled": true, "timestampMethod": "receiveTime", "label": "UAV X (m)" },
+        { "value": "/target/ekf_pose.pose.position.x", "enabled": true, "timestampMethod": "receiveTime", "label": "EKF Target X (m)" },
+        { "value": "/gt/target_pose.pose.position.x", "enabled": true, "timestampMethod": "receiveTime", "label": "GT Target X (m)" },
+        { "value": "/px4/agl_m.data", "enabled": true, "timestampMethod": "receiveTime", "label": "Altitude AGL (m)" }
+      ],
+      "title": "Tracking vs GT (X) & Altitude AGL (m)"
+    }
+  },
+  "layout": {
+    "direction": "row",
+    "splitPercentage": 62,
+    "first": {
+      "direction": "column",
+      "splitPercentage": 62,
+      "first": "3D!forest_view",
+      "second": {
+        "direction": "row",
+        "splitPercentage": 33,
+        "first": "Plot!range_clearance",
+        "second": {
+          "direction": "row",
+          "splitPercentage": 50,
+          "first": "Plot!tracking_agl",
+          "second": "Plot!latency_fps"
+        }
+      }
+    },
+    "second": {
+      "direction": "column",
+      "splitPercentage": 50,
+      "first": "Image!cinema",
+      "second": "Image!hud"
+    }
+  }
+}

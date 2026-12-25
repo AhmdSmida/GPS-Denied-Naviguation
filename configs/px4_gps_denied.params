@@ -1,0 +1,41 @@
+# True GPS-Denied + External Vision (3D LiDAR-Inertial ICP Odometry) PX4 Startup Params
+# Loaded via px4-rc.params BEFORE ekf2 and uxrce_dds_client start.
+
+# Disable ROS-side timesync override so clock offsets are explicitly managed
+UXRCE_DDS_SYNCT 0
+
+# Disable GPS completely in EKF2 (fixes Attempt 1's EKF2_GPS_CTRL=7 bug)
+EKF2_GPS_CTRL 0
+
+# Enable External Vision bitmask: 1(HPos) + 2(VPos) = 3
+EKF2_EV_CTRL 3
+
+# Primary height reference: 3 = Vision (External Vision)
+EKF2_HGT_REF 3
+
+# Rangefinder AGL clamping is handled in px4_interface_node and lattice_planner_node
+EKF2_RNG_CTRL 0
+
+# Match ~20ms 3D LiDAR-Inertial pipeline delay
+EKF2_EV_DELAY 20
+
+# External Vision position noise floor
+EKF2_EVP_NOISE 0.05
+
+# Disable barometer height fusion bias conflicts under canopy
+EKF2_BARO_CTRL 0
+
+# Auto magnetometer heading fusion (0 = Auto)
+EKF2_MAG_TYPE 0
+
+# Arming and SITL offboard safety overrides
+COM_ARM_WO_GPS 1
+COM_RCL_EXCEPT 4
+NAV_RCL_ACT 0
+NAV_DLL_ACT 0
+COM_OF_LOSS_T 2.0
+MPC_XY_VEL_MAX 4.8
+MPC_Z_VEL_MAX_UP 1.8
+MPC_Z_VEL_MAX_DN 1.2
+MPC_YAWRAUTO_MAX 115.0
+MPC_TILTMAX_AIR 28.0
