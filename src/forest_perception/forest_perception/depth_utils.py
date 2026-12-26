@@ -29,6 +29,7 @@ def extract_torso_depth(
     if depth_img is None or depth_img.size == 0:
         return None, "none"
 
+    # Extract a central upper-torso window to avoid background pixels near box edges
     img_h, img_w = depth_img.shape[:2]
     y_top = v_center - 0.5 * h
     cy = y_top + torso_cy_frac * h

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ROS 2 node wrapping RollingVoxelGrid + 45-primitive LOS-aware Forest Lattice Planner."""
+"""ROS 2 node wrapping RollingVoxelGrid + 54-primitive (+ hover) LOS-aware Forest Lattice Planner."""
 
 import json
 import math
@@ -20,6 +20,8 @@ from forest_lattice_planner.planner_core import RollingVoxelGrid, LatticePlanner
 
 
 class LatticePlannerNode(Node):
+    """Publishes 20 Hz collision-free ENU velocity commands and visualization paths/markers."""
+
     def __init__(self) -> None:
         super().__init__("lattice_planner_node")
 
@@ -104,6 +106,7 @@ class LatticePlannerNode(Node):
             pass
 
     def _lidar_cb(self, msg: PointCloud2) -> None:
+        """Transform incoming 3D LiDAR scan into `odom` and update the rolling voxel EDF."""
         try:
             tf = self.tf_buffer.lookup_transform("odom", msg.header.frame_id, rclpy.time.Time())
         except Exception:
@@ -140,6 +143,7 @@ class LatticePlannerNode(Node):
         self.grid.update_points(pts_odom, self.uav_pos, self._now_sec(), ground_z=ground_z, human_positions=humans)
 
     def _select_subgoal(self, ground_z: float) -> tuple[np.ndarray | None, np.ndarray | None]:
+        """Compute standoff goal, or a lateral flank-intercept waypoint when occluded."""
         st = self.target_state.get("state", "INIT")
         tp = self.target_state.get("target_pos")
         if tp is None or st in ("INIT", "SEARCHING", "FAILSAFE_HOLD"):
@@ -214,6 +218,7 @@ class LatticePlannerNode(Node):
         return standoff_goal, t_pos
 
     def _plan_loop(self) -> None:
+        """20 Hz planning tick: evaluate primitives, publish command, and throttle viz to 4 Hz."""
         self.tick += 1
         now_msg = self.get_clock().now().to_msg()
         ground_z = float(self.uav_pos[2] - self.uav_agl)

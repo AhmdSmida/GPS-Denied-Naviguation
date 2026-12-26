@@ -50,6 +50,8 @@ from forest_vio_bridge.frames import (
 
 
 class PX4InterfaceNode(Node):
+    """Translates frames/commands between ROS 2 ENU/FLU and PX4 NED/FRD at 50 Hz."""
+
     def __init__(self) -> None:
         super().__init__("px4_interface_node")
 
@@ -167,6 +169,7 @@ class PX4InterfaceNode(Node):
         return max(0, ros_us + self.px4_time_offset_us)
 
     def _update_time_offset(self, px4_ts_us: int) -> None:
+        """Track the smoothed clock offset (px4_us - ros_us) for uORB timestamp alignment."""
         if px4_ts_us <= 0:
             return
         sample_offset = int(px4_ts_us) - self._ros_now_us()
@@ -238,6 +241,7 @@ class PX4InterfaceNode(Node):
         self.imu_pub.publish(imu)
 
     def _icp_odom_cb(self, msg: Odometry) -> None:
+        """Validate LiDAR ICP pose, guard against jumps, and fuse Z with tilt-compensated ToF."""
         p = msg.pose.pose.position
         q = msg.pose.pose.orientation
         if not (math.isfinite(p.x) and math.isfinite(p.y) and math.isfinite(p.z)):
@@ -311,6 +315,7 @@ class PX4InterfaceNode(Node):
             )
 
     def _publish_fused_odom_and_tf(self) -> None:
+        """Publish the fused ENU pose on /odom/fused and broadcast odom -> base_link TF."""
         if self.latest_icp_odom is None:
             return
         stamp = self.get_clock().now().to_msg()
@@ -373,6 +378,7 @@ class PX4InterfaceNode(Node):
             self.failsafe_land = True
 
     def _publish_vehicle_cmd(self, command: int, p1: float = 0.0, p2: float = 0.0) -> None:
+        """Send a MAVLink-style VehicleCommand (e.g., arm, offboard mode, land) to PX4."""
         vc = VehicleCommand()
         vc.timestamp = self._px4_timestamp_us()
         vc.command = int(command)
@@ -434,6 +440,7 @@ class PX4InterfaceNode(Node):
         self.setpoint_pub.publish(sp)
 
     def _publish_offboard_position(self, pos_enu: np.ndarray, yaw_enu: float) -> None:
+        """Send a position-masked TrajectorySetpoint (used during pre-offboard and takeoff)."""
         ts = self._px4_timestamp_us()
         hb = OffboardControlMode()
         hb.timestamp = ts
@@ -455,6 +462,7 @@ class PX4InterfaceNode(Node):
         self.setpoint_pub.publish(sp)
 
     def _control_loop(self) -> None:
+        """50 Hz main loop: broadcast odom/TF, inject EV into PX4, and step the flight FSM."""
         self._publish_fused_odom_and_tf()
         self._publish_ev_odometry()
         self.phase_ticks += 1

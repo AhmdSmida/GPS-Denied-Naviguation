@@ -39,6 +39,7 @@ from forest_perception.depth_utils import (
 
 
 def _ensure_cuda_env() -> None:
+    """Ensure WSL CUDA libraries are on LD_LIBRARY_PATH and preload ORT CUDA/cuDNN DLLs."""
     wsl_lib = "/usr/lib/wsl/lib"
     ld = os.environ.get("LD_LIBRARY_PATH", "")
     if wsl_lib not in ld.split(":"):
@@ -48,6 +49,7 @@ def _ensure_cuda_env() -> None:
 
 
 def _nms_xyxy(boxes: np.ndarray, scores: np.ndarray, iou_thresh: float = 0.45) -> List[int]:
+    """Greedy Non-Maximum Suppression returning indices of retained (x1, y1, x2, y2) boxes."""
     if len(boxes) == 0:
         return []
     x1, y1, x2, y2 = boxes[:, 0], boxes[:, 1], boxes[:, 2], boxes[:, 3]
@@ -69,6 +71,8 @@ def _nms_xyxy(boxes: np.ndarray, scores: np.ndarray, iou_thresh: float = 0.45) -
 
 
 class PerceptionNode(Node):
+    """Runs time-synced RGB-D YOLOv11n inference, ByteTrack, 3D projection, and HUD overlay."""
+
     def __init__(self) -> None:
         super().__init__("perception_node")
         _ensure_cuda_env()
@@ -172,6 +176,7 @@ class PerceptionNode(Node):
             pass
 
     def _detect_persons(self, bgr: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+        """Run ONNX YOLOv11n on a BGR frame and return NMS-filtered person boxes and scores."""
         orig_h, orig_w = bgr.shape[:2]
         if (orig_h, orig_w) != (self.inp_h, self.inp_w):
             resized = cv2.resize(bgr, (self.inp_w, self.inp_h), interpolation=cv2.INTER_LINEAR)
@@ -202,6 +207,7 @@ class PerceptionNode(Node):
         return boxes[keep], scores[keep]
 
     def _synced_cb(self, rgb_msg: Image, depth_msg: Image, info_msg: CameraInfo) -> None:
+        """Process a synchronized RGB-D + CameraInfo triplet into 3D tracked candidates and HUD."""
         t_start = time.perf_counter()
         frame = self.bridge.imgmsg_to_cv2(rgb_msg, desired_encoding="bgr8")
         depth = self.bridge.imgmsg_to_cv2(depth_msg, desired_encoding="passthrough")

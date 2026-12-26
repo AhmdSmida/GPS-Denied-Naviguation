@@ -17,15 +17,18 @@ from launch_ros.actions import Node
 
 
 def _runtime_dir() -> Path:
+    """Return the native Linux runtime directory holding PX4, DDS agent, and venv."""
     return Path(os.environ.get("FOREST_RUNTIME_DIR", str(Path.home() / "forest_runtime")))
 
 
 def _find_venv_site_packages(runtime_dir: Path) -> str:
+    """Locate the Python virtual environment's site-packages path under ``runtime_dir``."""
     matches = sorted(glob.glob(str(runtime_dir / "venv" / "lib" / "python*" / "site-packages")))
     return matches[0] if matches else ""
 
 
 def _cuda_ld_library_path(runtime_dir: Path, venv_sp: str) -> str:
+    """Build LD_LIBRARY_PATH including WSL CUDA libs, DDS agent libs, and pip NVIDIA wheels."""
     dirs = ["/usr/lib/wsl/lib", str(runtime_dir / "install" / "lib")]
     if venv_sp:
         dirs.extend(sorted(glob.glob(str(Path(venv_sp) / "nvidia" / "*" / "lib"))))
@@ -43,6 +46,7 @@ def _venv_pythonpath(venv_sp: str) -> str:
 
 
 def _resolve_repo_root() -> Path:
+    """Locate the workspace root containing configs/mission.yaml."""
     env_root = os.environ.get("FOREST_WS_DIR")
     if env_root and (Path(env_root) / "configs" / "mission.yaml").exists():
         return Path(env_root)
@@ -62,6 +66,7 @@ def _load_mission_cfg(repo_root: Path) -> dict:
 
 
 def _launch_setup(context, *args, **kwargs):
+    """Resolve launch arguments and construct all Gazebo, PX4, bridge, and ROS 2 actions."""
     scenario = LaunchConfiguration("scenario").perform(context)
     headless = LaunchConfiguration("headless").perform(context).lower() == "true"
     record_mcap = LaunchConfiguration("record_mcap").perform(context).lower() == "true"
@@ -370,6 +375,7 @@ def _launch_setup(context, *args, **kwargs):
 
 
 def generate_launch_description():
+    """Declare CLI launch arguments and delegate process wiring to ``_launch_setup``."""
     return LaunchDescription([
         DeclareLaunchArgument("scenario", default_value="test_environment"),
         DeclareLaunchArgument("headless", default_value="false"),

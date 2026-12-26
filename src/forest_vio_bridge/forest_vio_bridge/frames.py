@@ -12,6 +12,7 @@ import numpy as np
 
 
 def _quat_mul_xyzw(q1: np.ndarray, q2: np.ndarray) -> np.ndarray:
+    """Multiply two Hamilton quaternions in [x, y, z, w] order (q1 ⊗ q2)."""
     x1, y1, z1, w1 = q1
     x2, y2, z2, w2 = q2
     return np.array([
@@ -23,6 +24,7 @@ def _quat_mul_xyzw(q1: np.ndarray, q2: np.ndarray) -> np.ndarray:
 
 
 def _quat_norm(q: np.ndarray) -> np.ndarray:
+    """Normalize a quaternion [x, y, z, w], returning identity if degenerate."""
     n = np.linalg.norm(q)
     return q / n if n > 1e-12 else np.array([0.0, 0.0, 0.0, 1.0], dtype=np.float64)
 
@@ -55,6 +57,7 @@ def flu_vec_to_frd(v_flu: np.ndarray) -> np.ndarray:
 
 
 def wrap_pi(angle: float) -> float:
+    """Wrap an angle in radians into the principal interval [-pi, pi]."""
     return math.atan2(math.sin(angle), math.cos(angle))
 
 
@@ -100,6 +103,7 @@ def quat_to_euler_xyz(q_xyzw: np.ndarray):
 
 
 def euler_xyz_to_quat_xyzw(roll: float, pitch: float, yaw: float) -> np.ndarray:
+    """Convert intrinsic ZYX Euler angles (roll, pitch, yaw in rad) to [x, y, z, w]."""
     cr, sr = math.cos(roll * 0.5), math.sin(roll * 0.5)
     cp, sp = math.cos(pitch * 0.5), math.sin(pitch * 0.5)
     cy, sy = math.cos(yaw * 0.5), math.sin(yaw * 0.5)

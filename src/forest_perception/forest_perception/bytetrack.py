@@ -32,6 +32,7 @@ def _iou_matrix(boxes_a: np.ndarray, boxes_b: np.ndarray) -> np.ndarray:
 
 @dataclass
 class Track:
+    """Single tracked pedestrian bounding box with exponentially smoothed corner velocity."""
     track_id: int
     xyxy: np.ndarray
     score: float
@@ -42,12 +43,14 @@ class Track:
     confirmed: bool = True
 
     def predict(self) -> None:
+        """Advance bounding box by damped velocity and increment unmatched age."""
         self.xyxy = self.xyxy + self.vel
         self.age += 1
         self.time_since_update += 1
         self.vel *= 0.85
 
     def update(self, xyxy: np.ndarray, score: float) -> None:
+        """Associate a new detection box, blending its displacement into velocity."""
         delta = xyxy - self.xyxy
         self.vel = 0.5 * self.vel + 0.5 * delta
         self.xyxy = xyxy.copy()
@@ -58,6 +61,8 @@ class Track:
 
 
 class SimpleByteTracker:
+    """Two-stage Hungarian IoU tracker matching high- then low-confidence detections."""
+
     def __init__(
         self,
         high_thresh: float = 0.45,
@@ -78,6 +83,7 @@ class SimpleByteTracker:
     def _associate(
         self, trk_indices: List[int], det_boxes: np.ndarray, min_iou: float
     ) -> Tuple[List[Tuple[int, int]], List[int], List[int]]:
+        """Solve minimum-cost bipartite matching (1 - IoU) above ``min_iou``."""
         if not trk_indices or len(det_boxes) == 0:
             return [], trk_indices, list(range(len(det_boxes)))
         t_boxes = np.stack([self.tracks[i].xyxy for i in trk_indices], axis=0)
@@ -99,6 +105,10 @@ class SimpleByteTracker:
         return matches, unmatched_t, unmatched_d
 
     def update(self, det_xyxy: np.ndarray, det_scores: np.ndarray) -> List[Track]:
+        """Run predict -> high-conf match -> low-conf match -> track birth/pruning.
+
+        Returns only tracks updated in the current frame.
+        """
         for t in self.tracks:
             t.predict()
 

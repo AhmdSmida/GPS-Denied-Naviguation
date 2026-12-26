@@ -19,6 +19,8 @@ from forest_vio_bridge.frames import quat_to_euler_xyz, wrap_pi
 
 
 class TargetTrackerNode(Node):
+    """Maintains target lock via EKF + Re-ID FSM and stabilizes the 2-axis gimbal at 50 Hz."""
+
     def __init__(self) -> None:
         super().__init__("target_tracker_node")
 
@@ -109,6 +111,7 @@ class TargetTrackerNode(Node):
         self.uav_roll, self.uav_pitch, _ = quat_to_euler_xyz([q.x, q.y, q.z, q.w])
 
     def _candidates_cb(self, msg: String) -> None:
+        """Acquire or re-associate the locked target using HSV similarity and Mahalanobis gating."""
         now = self._now_sec()
         try:
             data = json.loads(msg.data)
@@ -212,6 +215,7 @@ class TargetTrackerNode(Node):
             self.state = "LOCKED"
 
     def _loop_50hz(self) -> None:
+        """Step the occlusion FSM, predict the 3D EKF, command the gimbal, and publish state."""
         now = self._now_sec()
         dt = 0.02 if self.last_pred_sec is None else float(np.clip(now - self.last_pred_sec, 0.005, 0.1))
         self.last_pred_sec = now

@@ -1,4 +1,4 @@
-"""Rolling 3D Voxel Distance Grid + 45-Primitive LOS-Aware Forest Lattice Planner.
+"""Rolling 3D Voxel Distance Grid + 54-Primitive (+ Hover) LOS-Aware Forest Lattice Planner.
 
 Key properties vs. Artificial Potential Fields (APF):
   1. Zero symmetric-tree local-minimum deadlock (evaluates discrete left/right arcs with hysteresis).
@@ -42,6 +42,7 @@ class RollingVoxelGrid:
         self.last_update_time = -1e9
 
     def _world_to_idx(self, pts: np.ndarray) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Map [N, 3] world coordinates in `odom` to integer voxel indices (ix, iy, iz)."""
         rel = (pts - self.origin) / self.voxel_size
         return (
             np.floor(rel[:, 0]).astype(np.int32),
@@ -50,6 +51,7 @@ class RollingVoxelGrid:
         )
 
     def _shift_grid(self, new_origin: np.ndarray) -> None:
+        """Scroll the egocentric rolling voxel buffer by whole voxels to follow the UAV."""
         shift = np.round((new_origin - self.origin) / self.voxel_size).astype(np.int32)
         if not np.any(shift):
             return
@@ -80,6 +82,7 @@ class RollingVoxelGrid:
         ground_z: float = 0.0,
         human_positions: List[np.ndarray] | None = None,
     ) -> None:
+        """Insert a LiDAR scan into the rolling grid, expire stale hits, and rebuild the EDF."""
         desired_origin = np.asarray(robot_pos, dtype=np.float32) - self.half_size
         self._shift_grid(desired_origin)
 
@@ -139,6 +142,7 @@ class RollingVoxelGrid:
         return bool(np.any(dists < margin_m))
 
     def occupied_points(self, max_pts: int = 2500) -> np.ndarray:
+        """Return subsampled [M, 3] world coordinates of occupied voxel centers for visualization."""
         idx = np.argwhere(self.occupied)
         if len(idx) == 0:
             return np.zeros((0, 3), dtype=np.float32)
@@ -149,7 +153,7 @@ class RollingVoxelGrid:
 
 
 class LatticePlanner:
-    """Evaluates 45+ smooth 3D velocity/arc primitives over a 2.0s horizon."""
+    """Evaluates 54 smooth 3D velocity/arc primitives (+ hover brake) over the planning horizon."""
 
     def __init__(
         self,
@@ -215,6 +219,10 @@ class LatticePlanner:
         desired_agl: float = 1.85,
         goal_vel: np.ndarray | None = None,
     ) -> Tuple[np.ndarray, np.ndarray, float, Dict]:
+        """Select the lowest-cost collision-free velocity command and rolled-out trajectory.
+
+        Returns ``(best_vel_enu, best_traj_odom, min_obstacle_clearance_m, info_dict)``.
+        """
         pos = np.asarray(pos, dtype=np.float64)
         vel = np.asarray(vel, dtype=np.float64)
         goal = np.asarray(goal, dtype=np.float64)

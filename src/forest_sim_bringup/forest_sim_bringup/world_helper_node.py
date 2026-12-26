@@ -29,6 +29,7 @@ from forest_vio_bridge.frames import euler_xyz_to_quat_xyzw, quat_to_euler_xyz
 
 
 def _interp_actor_pose(timed_wps: List[dict], t_sim: float, loop: bool, delay_start: float = 12.0):
+    """Linearly interpolate actor position and shortest-arc yaw at simulation time ``t_sim``."""
     t = max(0.0, t_sim - delay_start)
     if not timed_wps:
         return 4.0, 0.0, 1.0, 0.0
@@ -57,6 +58,8 @@ def _interp_actor_pose(timed_wps: List[dict], t_sim: float, loop: bool, delay_st
 
 
 class WorldHelperNode(Node):
+    """Simulation helper for actor depth proxies, gimbal TF, chase cam, and ground-truth topics."""
+
     def __init__(self) -> None:
         super().__init__("world_helper_node")
         self.declare_parameter("meta_json_path", "")
@@ -138,6 +141,7 @@ class WorldHelperNode(Node):
         _, _, self.uav_yaw = quat_to_euler_xyz([q.x, q.y, q.z, q.w])
 
     def _tf_loop(self) -> None:
+        """Broadcast 50 Hz gimbal-articulated camera_link and optical RDF frame transforms."""
         now = self.get_clock().now().to_msg()
         # base_link -> gimbal_mount -> camera_link (FLU) -> camera_optical_frame (RDF)
         t_cam = TransformStamped()
@@ -161,6 +165,7 @@ class WorldHelperNode(Node):
         self.tf_broadcaster.sendTransform([t_cam, t_opt])
 
     def _set_model_pose(self, name: str, x: float, y: float, z: float, roll: float, pitch: float, yaw: float) -> None:
+        """Asynchronously teleport a Gazebo proxy/camera model with per-entity queue caps."""
         if not self._set_pose_client.service_is_ready():
             return
         # Per-entity cap prevents actor proxy traffic from starving cinema_cam updates
@@ -195,6 +200,7 @@ class WorldHelperNode(Node):
         return False
 
     def _sync_loop(self) -> None:
+        """20 Hz loop updating actor proxies, GT eval topics, and obstacle-avoiding chase cam."""
         now_sec = self.get_clock().now().nanoseconds * 1e-9
         if now_sec <= 0.0:
             return

@@ -22,11 +22,13 @@ log/
 # Auto-generated heavy COLLADA actor meshes (recreated by `make worlds`)
 src/forest_sim_bringup/models/walking_hiker/*.dae
 
-# Heavy raw media, offline evaluation, private notes & local-only testing/video scripts
+# Heavy raw media, offline evaluation, private notes & local-only report/testing/video files
 .github/
 tests/
 docs/
 results/
+report/
+*.zip
 videos/
 scripts/record_demo_video.py
 scripts/build_submission_reel.py

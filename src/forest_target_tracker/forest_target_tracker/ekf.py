@@ -15,6 +15,7 @@ class TargetEKF3D:
         q_vel: float = 0.65,
         vz_damping_coasting: float = 0.85,
     ) -> None:
+        """Initialize process noise std-devs (m/s, m/s^2) and coasting vertical damping."""
         self.q_pos = float(q_pos)
         self.q_vel = float(q_vel)
         self.vz_damping = float(vz_damping_coasting)
@@ -23,6 +24,7 @@ class TargetEKF3D:
         self.initialized = False
 
     def reset(self, pos: np.ndarray, init_pos_var: float = 0.25, init_vel_var: float = 1.5) -> None:
+        """Seed the filter at a 3D position [x, y, z] with zero initial velocity."""
         self.x[:3] = np.asarray(pos, dtype=np.float64)
         self.x[3:] = 0.0
         self.P = np.diag([init_pos_var] * 3 + [init_vel_var] * 3)
@@ -30,16 +32,24 @@ class TargetEKF3D:
 
     @property
     def pos(self) -> np.ndarray:
+        """Return a copy of the estimated 3D position [x, y, z] (m) in `odom`."""
         return self.x[:3].copy()
 
     @property
     def vel(self) -> np.ndarray:
+        """Return a copy of the estimated 3D velocity [vx, vy, vz] (m/s) in `odom`."""
         return self.x[3:].copy()
 
     def pos_cov_trace(self) -> float:
+        """Return total position uncertainty (sum of diagonal variances, m^2)."""
         return float(np.trace(self.P[:3, :3]))
 
     def predict(self, dt: float, coasting: bool = False) -> None:
+        """Propagate state and covariance forward by dt seconds.
+
+        When ``coasting=True`` (no visual measurement), vertical and horizontal
+        velocities decay gently so the estimate does not overshoot behind trunks.
+        """
         if not self.initialized or dt <= 0.0:
             return
         F = np.eye(6, dtype=np.float64)
@@ -65,6 +75,7 @@ class TargetEKF3D:
         self.P = F @ self.P @ F.T + Q
 
     def mahalanobis_sq(self, z_pos: np.ndarray, std_m: float = 0.25) -> float:
+        """Compute squared Mahalanobis gating distance for a candidate 3D detection."""
         if not self.initialized:
             return 0.0
         H = np.zeros((3, 6), dtype=np.float64)
@@ -78,6 +89,7 @@ class TargetEKF3D:
             return float(np.dot(y, y) / max(std_m ** 2, 1e-4))
 
     def update(self, z_pos: np.ndarray, std_m: float = 0.18) -> None:
+        """Correct state using a 3D position measurement with Joseph-form covariance."""
         z = np.asarray(z_pos, dtype=np.float64)
         if not self.initialized:
             self.reset(z)
@@ -114,6 +126,7 @@ class BreadcrumbQueue:
         self._pts.clear()
 
     def push(self, pos: np.ndarray) -> bool:
+        """Append ``pos`` if it is at least ``spacing_m`` horizontally from the last entry."""
         p = np.asarray(pos, dtype=np.float64).copy()
         if not self._pts:
             self._pts.append(p)
@@ -124,6 +137,7 @@ class BreadcrumbQueue:
         return False
 
     def motion_direction(self, fallback: np.ndarray = np.array([1.0, 0.0])) -> np.ndarray:
+        """Estimate unit 2D travel direction from up to the last 5 breadcrumb points."""
         if len(self._pts) < 2:
             return fallback.copy()
         start = self._pts[max(0, len(self._pts) - 5)][:2]
